@@ -1,0 +1,1688 @@
+%% ============================================================
+%% PRÉSENTATION BEAMER — INF4268 — PROJET 13
+%% Protocole de paiement anonyme basé sur ECC (Zerocoin simplifié)
+%% Architecture trois acteurs : Alice / Bob / Eve
+%% KEMAJOU KOUAGO Steve Anderson & MAHACHU FONGANG Aurélie Graciane
+%% Université de Yaoundé I — M1 SSI — 2025/2026
+%% ============================================================
+\documentclass[12pt,aspectratio=169]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multicol}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes,positioning,calc,fit}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{listings}
+
+%% ── Couleurs ──────────────────────────────────────────────────
+\definecolor{violetUY}{RGB}{88,58,168}
+\definecolor{violetClair}{RGB}{140,100,220}
+\definecolor{violetPale}{RGB}{230,222,248}
+\definecolor{mauveAcc}{RGB}{180,110,240}
+\definecolor{vertOK}{RGB}{30,140,50}
+\definecolor{rougeKO}{RGB}{190,30,30}
+\definecolor{ambre}{RGB}{200,140,0}
+\definecolor{cyanAcc}{RGB}{0,160,190}
+\definecolor{grisF}{RGB}{245,243,252}
+\definecolor{navyDark}{RGB}{10,4,30}
+\definecolor{aliceGreen}{RGB}{22,163,74}
+\definecolor{bobBlue}{RGB}{29,78,216}
+\definecolor{eveRed}{RGB}{185,28,28}
+\definecolor{grisCode}{RGB}{245,244,255}
+
+%% ── Thème Beamer personnalisé ─────────────────────────────────
+\usetheme{default}
+\usecolortheme{default}
+\usefonttheme{serif}
+
+\setbeamercolor{frametitle}{fg=white,bg=violetUY}
+\setbeamercolor{title}{fg=white}
+\setbeamercolor{subtitle}{fg=violetPale}
+\setbeamercolor{author}{fg=violetPale}
+\setbeamercolor{date}{fg=violetPale}
+\setbeamercolor{institute}{fg=violetPale}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=navyDark}
+\setbeamercolor{block title}{fg=white,bg=violetUY}
+\setbeamercolor{block body}{fg=navyDark,bg=violetPale!40}
+\setbeamercolor{block title alerted}{fg=white,bg=rougeKO}
+\setbeamercolor{block body alerted}{fg=navyDark,bg=red!8}
+\setbeamercolor{block title example}{fg=white,bg=vertOK}
+\setbeamercolor{block body example}{fg=navyDark,bg=green!8}
+\setbeamercolor{itemize item}{fg=violetUY}
+\setbeamercolor{itemize subitem}{fg=mauveAcc}
+\setbeamercolor{enumerate item}{fg=violetUY}
+\setbeamercolor{footline}{fg=violetClair,bg=grisF}
+\setbeamercolor{headline}{bg=violetUY}
+\setbeamercolor{section in toc}{fg=violetUY}
+\setbeamercolor{subsection in toc}{fg=mauveAcc}
+
+\setbeamerfont{frametitle}{series=\bfseries,size=\normalsize,family=\rmfamily}
+\setbeamerfont{title}{series=\bfseries,size=\Large,family=\rmfamily}
+\setbeamerfont{subtitle}{series=\normalfont,size=\small,family=\rmfamily}
+\setbeamerfont{author}{size=\footnotesize,family=\rmfamily}
+\setbeamerfont{date}{size=\scriptsize,family=\rmfamily}
+\setbeamerfont{block title}{series=\bfseries,size=\small,family=\rmfamily}
+\setbeamerfont{block body}{size=\footnotesize,family=\rmfamily}
+\setbeamerfont{footline}{size=\tiny,family=\rmfamily}
+
+%% ── En-tête décoratif ─────────────────────────────────────────
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.5pt]{headline}
+  \end{beamercolorbox}%
+}
+
+%% ── Pied de page ──────────────────────────────────────────────
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=16pt,dp=4pt,leftskip=8pt,rightskip=8pt]{footline}%
+    \color{violetClair}\tiny\rmfamily
+    ZeroCoin simplifié — ECC · INF4268 · M1 SSI\hfill
+    \textcolor{mauveAcc}{Anderson \& Aurélie}\hfill
+    \insertframenumber{}/\inserttotalframenumber
+  \end{beamercolorbox}%
+}
+
+\setbeamertemplate{navigation symbols}{}
+
+%% ── Titre de frame ────────────────────────────────────────────
+\setbeamertemplate{frametitle}{%
+  \vskip-0.5pt
+  \begin{beamercolorbox}[wd=\paperwidth,ht=28pt,dp=6pt,leftskip=12pt]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle
+    \ifx\insertframesubtitle\@empty\else
+      \par\vskip-2pt
+      {\color{violetPale}\footnotesize\rmfamily\insertframesubtitle}
+    \fi
+  \end{beamercolorbox}%
+  \vskip-6pt
+  \begin{beamercolorbox}[wd=\paperwidth,ht=1.2pt]{headline}
+  \end{beamercolorbox}%
+  \vskip2pt
+}
+
+%% ── Items ─────────────────────────────────────────────────────
+\setbeamertemplate{itemize item}{\color{violetUY}\small$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\color{mauveAcc}\footnotesize$\triangleright$}
+\setbeamertemplate{enumerate item}{\color{violetUY}\bfseries\insertenumlabel.}
+
+%% ── Listings ──────────────────────────────────────────────────
+\lstdefinestyle{jsStyle}{
+  language=Java,
+  backgroundcolor=\color{grisCode},
+  basicstyle=\ttfamily\fontsize{6}{7.5}\selectfont,
+  keywordstyle=\color{violetUY}\bfseries,
+  commentstyle=\color{vertOK}\itshape,
+  stringstyle=\color{rougeKO},
+  frame=single,framerule=0.3pt,rulecolor=\color{violetPale},
+  breaklines=true,tabsize=2,
+  morekeywords={async,await,const,let,export,import,from,BigInt,
+                function,return,class,new,this,true,false,null,undefined,of}
+}
+\lstset{style=jsStyle}
+
+%% ── Commandes utilitaires ─────────────────────────────────────
+\newcommand{\codeF}[1]{{\small\ttfamily\color{cyanAcc}#1}}
+\newcommand{\ok}{\textcolor{vertOK}{\bfseries\checkmark}}
+\newcommand{\nok}{\textcolor{rougeKO}{\bfseries$\times$}}
+\newcommand{\G}{\mathbf{G}}
+\newcommand{\Ha}{\mathbf{H}}
+
+%% ── Page de titre personnalisée ───────────────────────────────
+\defbeamertemplate*{title page}{custom}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[violetUY] (current page.north west) rectangle (current page.south east);
+    \fill[violetClair!30,opacity=0.3]
+      (current page.north west) -- ++(0,-4cm) -- ++(\paperwidth,0) -- cycle;
+    \foreach \x in {0,1,...,20}{
+      \draw[white,opacity=0.04,very thin] (\x*0.8,-8) -- (\x*0.8,8);
+    }
+    \foreach \y in {-8,-7,...,8}{
+      \draw[white,opacity=0.04,very thin] (0,\y) -- (20,\y);
+    }
+    % Bandeau haut
+    \fill[navyDark!80] (current page.north west) rectangle ++({\paperwidth},{-1.1cm});
+    \node[anchor=west,text=white,font=\tiny\rmfamily] at
+      ($(current page.north west)+(0.3cm,-0.35cm)$)
+      {\textsc{République du Cameroun} \quad\textbar\quad \textit{Paix --- Travail --- Patrie}};
+    \node[anchor=east,text=white,font=\tiny\rmfamily] at
+      ($(current page.north east)+(-0.3cm,-0.35cm)$)
+      {\textit{Peace --- Work --- Fatherland} \quad\textbar\quad \textsc{Republic of Cameroon}};
+    \draw[ambre,line width=1.2pt]
+      ($(current page.north west)+(0,-1.1cm)$) -- ($(current page.north east)+(0,-1.1cm)$);
+    \fill[navyDark!60] (current page.north west) ++(0,-1.1cm) rectangle ++(\paperwidth,-0.8cm);
+    \node[text=violetPale,font=\footnotesize\bfseries\rmfamily] at
+      ($(current page.north)+(0,-1.55cm)$)
+      {UNIVERSITÉ DE YAOUNDÉ I --- Faculté des Sciences --- Département d'Informatique};
+    % Badge projet
+    \node[rounded corners=4pt,fill=ambre!80!navyDark,
+      text=navyDark,font=\tiny\bfseries\rmfamily,inner sep=4pt] at
+      ($(current page.center)+(0,0.6cm)$)
+      {INF4268 --- CRYPTOGRAPHIE ASYMÉTRIQUE --- PROJET 13};
+    % Titre
+    \node[text=white,font=\Large\bfseries\rmfamily,
+      text width=13cm,align=center] at ($(current page.center)+(0,-0.3cm)$)
+      {Protocole de Paiement Anonyme Basé sur ECC};
+    % Sous-titre
+    \node[text=violetPale,font=\small\rmfamily,
+      text width=13cm,align=center] at ($(current page.center)+(0,-1.15cm)$)
+      {\textit{Type Zerocoin Simplifié --- Architecture Alice / Bob / Eve ---
+       Pedersen · Schnorr · Fiat-Shamir · secp256k1}};
+    \draw[violetPale!50,line width=0.6pt]
+      ($(current page.center)+(-5.5cm,-1.7cm)$) -- ($(current page.center)+(5.5cm,-1.7cm)$);
+    % Auteurs
+    \node[text=white,font=\footnotesize\rmfamily,text width=14cm,align=center] at
+      ($(current page.center)+(0,-2.2cm)$)
+      {\textbf{KEMAJOU KOUAGO Steve Anderson} --- \texttt{21T2640}
+       \quad\textbar\quad
+       \textbf{MAHACHU FONGANG Aurélie Graciane} --- \texttt{22T2924}};
+    \node[text=violetPale,font=\scriptsize\rmfamily] at
+      ($(current page.center)+(0,-2.7cm)$)
+      {Superviseur : Dr.~Ekodeck Stéphane \quad|\quad M1 SSI \quad|\quad 2025/2026};
+    % Pied
+    \fill[navyDark] (current page.south west) rectangle ++({\paperwidth},{0.7cm});
+    \node[text=violetPale!70,font=\tiny\rmfamily] at
+      ($(current page.south)+(0,0.35cm)$)
+      {Université de Yaoundé I --- Juin 2026};
+  \end{tikzpicture}%
+}
+
+%% ============================================================
+\title{Protocole de Paiement Anonyme Basé sur ECC}
+\subtitle{Type Zerocoin Simplifié --- INF4268 --- Projet 13}
+\author{%
+  \textbf{KEMAJOU KOUAGO Steve Anderson} (21T2640)\\
+  \textbf{MAHACHU FONGANG Aurélie Graciane} (22T2924)\\[4pt]
+  \small Superviseur : Dr.~Ekodeck Stéphane
+}
+\institute{Université de Yaoundé I --- M1 SSI --- 2025/2026}
+\date{Juin 2026}
+
+%% ============================================================
+\begin{document}
+%% ============================================================
+
+%% ── Diapo 1 : Titre ──────────────────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\setbeamertemplate{headline}{}
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+}
+
+%% ── Diapo 2 : Plan ───────────────────────────────────────────
+\begin{frame}{Plan de la présentation}
+\small\rmfamily
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\tableofcontents[sections={1-4},hideallsubsections]
+\end{column}
+\begin{column}{0.48\textwidth}
+\tableofcontents[sections={5-8},hideallsubsections]
+\end{column}
+\end{columns}
+\end{frame}
+
+%% ════════════════════════════════════════════════════════════
+\section{Contexte et Exigences}
+%% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Contexte --- Pourquoi ce projet ?}
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\begin{block}{Le problème des crypto-monnaies classiques}
+\footnotesize
+Bitcoin expose \textbf{toutes} les transactions sur une blockchain publique.
+Des analyses de graphe atteignent plus de \textbf{40\,\%} de désanonymisation.
+\end{block}
+\vspace{6pt}
+\begin{alertblock}{Question centrale du Projet 13}
+\footnotesize
+Comment prouver qu'on possède une pièce valide \textbf{sans révéler}
+laquelle on dépense, ni à qui, ni combien ?
+\end{alertblock}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{exampleblock}{Notre réponse : Zerocoin simplifié}
+\footnotesize
+\begin{itemize}
+  \item[$\blacktriangleright$] \textbf{Engagement} Pedersen $C=sG+rH$
+  \item[$\blacktriangleright$] \textbf{Preuve ZKP} Schnorr + Fiat-Shamir
+  \item[$\blacktriangleright$] \textbf{Registre persistant} + nullifier set
+  \item[$\blacktriangleright$] \textbf{3 acteurs} : Alice / Bob / Eve
+  \item[$\blacktriangleright$] Implémenté sur \textbf{secp256k1} en JS/React
+\end{itemize}
+\end{exampleblock}
+\vspace{4pt}
+\begin{tikzpicture}
+\node[rounded corners=4pt,fill=violetPale,draw=violetUY,
+  text=violetUY,font=\tiny\bfseries\rmfamily,
+  inner sep=5pt,text width=5.4cm,align=center]{%
+  Zerocoin (Miers et al., IEEE S\&P 2013)\\
+  $\downarrow$ architecture enrichie 3 acteurs\\
+  persistance localStorage · canal réseau simulé};
+\end{tikzpicture}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================
+% FRAME 1: Concepts fondamentaux
+% ============================================================
+\begin{frame}{Définitions clés --- Cryptographie sur courbes elliptiques}
+\scriptsize\rmfamily
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textcolor{violetUY}{\bfseries Courbe elliptique}
+\begin{quote}
+\small
+$y^2 = x^3 + ax + b$ sur $\mathbb{F}_p$ \\
+Structure de groupe. \textcolor{violetUY}{secp256k1} : $a=0,b=7$ (Bitcoin)
+\end{quote}
+
+\textcolor{violetUY}{\bfseries ECDLP : Elliptic Curve Discrete Logarithm}
+\begin{quote}
+\small
+Étant donné $P = k\cdot G$, retrouver $k$ est \textcolor{rougeKO}{infaisable}.\\
+128 bits de sécurité sur secp256k1.
+\end{quote}
+
+\textcolor{violetUY}{\bfseries Engagement Pedersen}
+\begin{quote}
+\small
+$C = s\cdot G + r\cdot H$ \\
+\textcolor{vertOK}{Hiding} + \textcolor{violetUY}{Binding} (sous ECDLP)
+\end{quote}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textcolor{violetUY}{\bfseries Σ-Protocole}
+\begin{quote}
+\small
+Protocole 3 messages : \texttt{commitment} $\to$ \texttt{challenge} $\to$ \texttt{response}\\
+Prouve un secret sans le divulguer.
+\end{quote}
+
+\textcolor{violetUY}{\bfseries Fiat-Shamir}
+\begin{quote}
+\small
+Rend un Σ-protocole \textcolor{vertOK}{non-interactif} :\\
+$e = \mathcal{H}(A \parallel C \parallel m)$
+\end{quote}
+
+\textcolor{violetUY}{\bfseries ZKP (Zero-Knowledge Proof)}
+\begin{quote}
+\small
+Preuve qui ne révèle \textbf{aucune} information supplémentaire.
+\end{quote}
+\end{column}
+\end{columns}
+\end{frame}
+
+
+% ============================================================
+% FRAME 2: Composants ZeroCoin
+% ============================================================
+\begin{frame}{Définitions clés --- Composants ZeroCoin}
+\scriptsize\rmfamily
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textcolor{violetUY}{\bfseries ZeroCoin}
+\begin{quote}
+\small
+Protocole de paiement anonyme basé sur des engagements Pedersen et preuves ZKP.
+\end{quote}
+
+\textcolor{violetUY}{\bfseries Nullifier}
+\begin{quote}
+\small
+$sn = \mathrm{SHA256}(s)$ \\
+Empêche la \textcolor{rougeKO}{double dépense} : $sn$ unique et non réutilisable.
+\end{quote}
+
+\textcolor{violetUY}{\bfseries Protocole Schnorr}
+\begin{quote}
+\small
+Preuve de connaissance du logarithme discret.\\
+Vérification : $z_1G + z_2H \stackrel{?}{=} A + eC$
+\end{quote}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textcolor{violetUY}{\bfseries Hiding / Binding}
+\begin{quote}
+\small
+\textcolor{vertOK}{\bf Hiding} : $C$ ne révèle rien sur $s$ (r aléatoire)\\
+\textcolor{violetUY}{\bf Binding} : impossible de trouver $(s',r') \neq (s,r)$ donnant même $C$
+\end{quote}
+
+\textcolor{violetUY}{\bfseries Bulletproofs}
+\begin{quote}
+\small
+Range proofs efficaces (utilisées dans Monero).\\
+\textcolor{gray}{Notre démo ne les implémente pas (simplification pédagogique).}
+\end{quote}
+
+\textcolor{violetUY}{\bfseries SHA-256}
+\begin{quote}
+\small
+Fonction de hachage utilisée pour : Fiat-Shamir ($e$), Génération du nullifier ($sn$)
+\end{quote}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Exigences du Projet 13 --- Réponse point par point}
+\scriptsize\rmfamily
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textcolor{violetUY}{\bfseries Ce que demandait le Projet 13 :}
+\vspace{4pt}
+\begin{itemize}
+  \setlength{\itemsep}{3pt}
+  \item Implémenter $C = s\cdot G + r\cdot H$ (Pedersen)
+  \item $\Sigma$-protocole Schnorr + Fiat-Shamir
+  \item Simuler un registre anti-double-dépense
+  \item Analyser les limites de l'anonymat
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textcolor{vertOK}{\bfseries Notre réalisation (et au-delà) :}
+\vspace{4pt}
+\begin{itemize}
+  \setlength{\itemsep}{3pt}
+  \item[\ok] Pedersen sur secp256k1, 50 cycles vérifiés
+  \item[\ok] Schnorr complet, vérification étape/étape
+  \item[\ok] Nullifier set --- 100\,\% des attaques bloquées
+  \item[\ok] 7 limites interactives + jauge d'anonymat
+  \item[\ok] Architecture Alice/Bob/Eve + persistance réelle
+  \item[\ok] Canal réseau simulé, wallet sécurisé
+\end{itemize}
+\end{column}
+\end{columns}
+\vspace{6pt}
+\begin{block}{Livrables}
+\tiny\centering
+\textbf{Code source commenté} (\codeF{core/ecc.js}, \codeF{core/schnorr.js}, \codeF{store/registre.js}, \codeF{actors/})
+\quad|\quad \textbf{Rapport 6 pages}
+\quad|\quad \textbf{Application React interactive}
+\end{block}
+\end{frame}
+
+%% ════════════════════════════════════════════════════════════
+\section{Fondements Théoriques}
+%% ════════════════════════════════════════════════════════════
+
+% ============================================================
+% FRAME 1: Courbe elliptique secp256k1
+% ============================================================
+\begin{frame}{Fondements Théoriques}
+\scriptsize\rmfamily
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\textcolor{violetUY}{\bfseries Équation de la courbe :}
+\vspace{2pt}
+\[
+  y^2 \;\equiv\; x^3 + 7 \pmod{p}
+\]
+
+\vspace{2pt}
+{\footnotesize
+avec $p = 2^{256}-2^{32}-977$ (256 bits) dans le système réel,
+}
+\vspace{2pt}
+{\footnotesize
+ordre $n$ du groupe cyclique $E(\mathbb{F}_p)$ : 256 bits
+}
+
+\vspace{6pt}
+\textcolor{violetUY}{\bfseries Points générateurs :}
+\vspace{2pt}
+
+{\footnotesize
+$G$ — générateur principal (standard SECG)\\
+$H = k_H \cdot G$ avec $k_H$ inconnu (\textit{nothing-up-my-sleeve})
+}
+
+\vspace{6pt}
+\begin{alertblock}{\footnotesize Hypothèse ECDLP}
+\footnotesize
+Connaissant $P = k\cdot G$, retrouver $k$ est \textbf{infaisable} — 128 bits de sécurité.
+\end{alertblock}
+\end{column}
+\begin{column}{0.45\textwidth}
+\begin{tikzpicture}[scale=0.75]
+  % Fond
+  \fill[violetPale!30,rounded corners=6pt] (-0.3,-0.3) rectangle (5.3,4.8);
+  % Grille
+  \foreach \x in {0,0.5,...,5}{
+    \draw[violetUY!15,very thin] (\x,0)--(\x,4.5);
+  }
+  \foreach \y in {0,0.5,...,4.5}{
+    \draw[violetUY!15,very thin] (0,\y)--(5,\y);
+  }
+  % Axes
+  \draw[violetUY!50,->,thin] (0,2.25)--(5.1,2.25) node[right,font=\tiny]{$x$};
+  \draw[violetUY!50,->,thin] (2.5,0)--(2.5,4.7) node[above,font=\tiny]{$y$};
+  % Points simulés de la courbe (F_97 réduit)
+  \foreach \px/\py in {
+    0.2/3.5, 0.4/3.8, 0.6/1.2, 0.8/4.0, 1.0/1.8,
+    1.2/3.2, 1.5/0.8, 1.8/4.2, 2.0/3.6, 2.2/1.0,
+    2.4/2.8, 2.6/2.0, 2.8/4.1, 3.0/0.6, 3.2/3.9,
+    3.5/1.5, 3.8/3.3, 4.0/0.9, 4.2/3.7, 4.5/1.3,
+    4.7/2.5, 4.9/1.8,
+    0.2/1.0, 0.4/0.7, 0.6/3.3, 0.8/0.5, 1.0/2.7,
+    1.2/1.3, 1.5/3.7, 1.8/0.3, 2.0/0.9, 2.2/3.5,
+    2.4/1.7, 2.8/0.4, 3.0/3.9, 3.2/0.6, 3.5/3.0,
+    3.8/1.2, 4.0/3.6, 4.2/0.8, 4.5/3.2, 4.7/2.0
+  }{
+    \fill[violetClair,opacity=0.7] (\px,\py) circle (1.2pt);
+  }
+  % Point G
+  \fill[mauveAcc] (1.8,4.2) circle (4pt);
+  \node[above,font=\tiny\bfseries\rmfamily,text=mauveAcc] at (1.8,4.2) {$G$};
+  % Point H
+  \fill[cyanAcc] (3.2,3.9) circle (4pt);
+  \node[above,font=\tiny\bfseries\rmfamily,text=cyanAcc] at (3.2,3.9) {$H$};
+  % Titre
+  \node[font=\tiny\rmfamily,text=violetUY!80] at (2.5,4.65)
+    {$y^2 = x^3 + 7$ sur $\mathbb{F}_{97}$ (visualisation)};
+\end{tikzpicture}
+
+\vspace{4pt}
+\begin{center}
+\begin{minipage}{0.9\textwidth}
+\centering
+\tiny
+\textcolor{violetUY}{\bfseries Pourquoi $p = 97$ ?}
+\vspace{2pt}
+\begin{itemize}
+  \setlength{\itemsep}{1pt}
+  \item[\textcolor{violetUY}{$\rightarrow$}] \textbf{97 premier} — $\mathbb{F}_{97}$ corps fini
+  \item[\textcolor{violetUY}{$\rightarrow$}] \textbf{Taille réduite} — $\sim$100 points visibles
+  \item[\textcolor{violetUY}{$\rightarrow$}] \textbf{Symétrie} — $y \leftrightarrow -y$ observable
+  \item[\textcolor{violetUY}{$\rightarrow$}] \textbf{Pédagogique} — vrai $p$ donne $>10^{77}$ points !
+\end{itemize}
+\end{minipage}
+\end{center}
+\end{column}
+\end{columns}
+\end{frame}
+
+
+% ============================================================
+% FRAME 2: Engagement de Pedersen
+% ============================================================
+\begin{frame}{Engagement de Pedersen sur courbe elliptique}
+\scriptsize\rmfamily
+\begin{center}
+\boxed{C = s\cdot G + r\cdot H \;\in\; E(\mathbb{F}_p)}
+\end{center}
+
+\vspace{4pt}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textcolor{vertOK}{\bfseries Propriété 1 : Hiding parfait}
+\begin{itemize}
+  \item $r$ aléatoire uniforme dans $\mathbb{Z}_n$
+  \item $C$ ne révèle \textbf{aucune} information sur $s$
+  \item Même avec puissance infinie
+\end{itemize}
+
+\vspace{12pt}
+\textcolor{violetUY}{\bfseries Propriété 2 : Binding calculatoire}
+\begin{itemize}
+  \item Trouver $(s',r') \neq (s,r)$ avec même $C$
+  \item $\Leftrightarrow$ résoudre ECDLP
+  \item Donc infaisable en pratique
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{tikzpicture}[node distance=8pt,font=\tiny\rmfamily]
+  \node[draw=rougeKO,fill=red!5,rounded corners=3pt,inner sep=5pt,text width=4cm,align=center] (s)
+    {\textbf{Alice seule connaît}\\
+    \textcolor{rougeKO}{$s$ (secret)} + \textcolor{cyanAcc}{$r$ (masque)}};
+  \node[draw=violetUY,fill=violetPale!15,rounded corners=3pt,inner sep=5pt,
+    text width=4cm,align=center,below=8pt of s] (C)
+    {\textbf{Publié dans registre}\\
+    \textcolor{violetUY}{$C = sG + rH$}};
+  \node[draw=vertOK,fill=green!5,rounded corners=3pt,inner sep=5pt,
+    text width=4cm,align=center,below=8pt of C] (sn)
+    {\textbf{Révélé lors dépense}\\
+    \textcolor{vertOK}{$sn = \text{SHA256}(s)$}};
+  \draw[->,>=Stealth,violetUY,thick] (s)--(C);
+  \draw[->,>=Stealth,vertOK] (s.east) -- ++(0.35,0) |- (sn.east);
+\end{tikzpicture}
+\end{column}
+\end{columns}
+
+\vspace{8pt}
+\centering
+\fcolorbox{cyanAcc}{cyan!8}{\begin{minipage}{0.85\linewidth}
+\centering
+\small
+\textbf{Intuition :} $C$ est comme une \textcolor{cyanAcc}{enveloppe scellée}\\
+On s'engage sur $s$ sans le révéler, impossible de changer après
+\end{minipage}}
+\end{frame}
+
+
+% ============================================================
+% FRAME 3: Σ-Protocole de Schnorr (Preuve à divulgation nulle)
+% ============================================================
+\begin{frame}{$\Sigma$-Protocole de Schnorr pour ZeroCoin}
+\scriptsize\rmfamily
+\textbf{Objectif :} Prouver la connaissance de $(s,r)$ avec $C=sG+rH$ sans les révéler.
+
+\vspace{6pt}
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\textcolor{violetUY}{\bfseries Génération de la preuve (Alice) :}
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}
+  \item Choisir $t,u \xleftarrow{R} \mathbb{Z}_n$
+  \item $A = tG + uH$
+  \item $e = \mathcal{H}(A \parallel C \parallel \text{montant})$
+  \item $z_1 = t + e\cdot s \pmod{n}$
+  \item $z_2 = u + e\cdot r \pmod{n}$
+  \item Envoyer $(A, e, z_1, z_2)$
+\end{enumerate}
+\end{column}
+\begin{column}{0.44\textwidth}
+\textcolor{cyanAcc}{\bfseries Vérification (Bob) :}
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}
+  \item Vérifier $e \stackrel{?}{=} \mathcal{H}(A \parallel C \parallel \text{montant})$
+  \item Vérifier l'équation :\\
+  $z_1G + z_2H \stackrel{?}{=} A + eC$
+\end{enumerate}
+
+\vspace{-1pt}
+\textcolor{vertOK}{\bfseries Propriétés :}
+\begin{itemize}
+  \item Complétude : toujours accepté si honnête
+  \item Robustesse : triche détectable
+  \item Zéro-connaissance : $s,r$ jamais révélés
+\end{itemize}
+\end{column}
+\end{columns}
+
+\vspace{-4pt}
+\centering
+\begin{tikzpicture}[node distance=6pt,font=\tiny]
+  \node[draw=mauveAcc,fill=violetPale!20,rounded corners=4pt,inner sep=6pt] (alice) {\textbf{Alice} : $s$, $r$};
+  \node[draw=cyanAcc,fill=cyan!10,rounded corners=4pt,inner sep=6pt,right=20pt of alice] (bob) {\textbf{Bob} : $C$ seulement};
+  \draw[->,>=Stealth,thick,mauveAcc] (alice.north) -- ++(0,0.25) 
+    node[midway,above,font=\tiny\bfseries] {$(A,e,z_1,z_2)$} -| (bob.north);
+\end{tikzpicture}
+
+\vspace{4pt}
+\fcolorbox{vertOK}{green!8}{\begin{minipage}{0.88\linewidth}
+\centering
+\textbf{Conclusion :} Bob est convaincu sans jamais apprendre $s$ ni $r$\\
+\scriptsize C'est le cœur de l'anonymat dans ZeroCoin
+\end{minipage}}
+\end{frame}
+
+\begin{frame}{$\Sigma$-Protocole Schnorr + Fiat-Shamir}
+\small\rmfamily
+\textbf{But :} Prouver la connaissance de $(s,r)$ tel que $C=sG+rH$
+\textbf{sans les révéler}.
+
+\vspace{4pt}
+\begin{columns}[T]
+\begin{column}{0.54\textwidth}
+\textcolor{violetUY}{\bfseries Étapes non-interactives (Fiat-Shamir) :}
+\vspace{2pt}
+\begin{enumerate}
+  \scriptsize
+  \item[\textbf{É.1}] Nonces aléatoires : $k_1, k_2 \xleftarrow{R} \mathbb{Z}_n$
+  \item[\textbf{É.2}] Commitment nonce : $A = k_1 G + k_2 H$
+  \item[\textbf{É.3}] Challenge FS : $e = \mathrm{SHA256}(C \| A \| \mathrm{ctx}) \bmod n$
+  \item[\textbf{É.4}] Réponse 1 : $z_1 = k_1 + e\cdot s \pmod{n}$
+  \item[\textbf{É.5}] Réponse 2 : $z_2 = k_2 + e\cdot r \pmod{n}$
+  \item[\textbf{É.6}] Preuve publique : $(A,\; e,\; z_1,\; z_2)$ \textrightarrow{} Bob
+\end{enumerate}
+\end{column}
+\begin{column}{0.44\textwidth}
+\begin{block}{Équation de vérification (Bob)}
+\scriptsize
+\[
+  z_1 G + z_2 H \;\stackrel{?}{=}\; A + e \cdot C
+\]
+\end{block}
+\vspace{-2pt}
+\textcolor{vertOK}{\bfseries\scriptsize Preuve de correction :}
+{\tiny
+\begin{align*}
+  z_1 G + z_2 H &= (k_1+es)G + (k_2+er)H\\
+                &= k_1G + k_2H + e(sG+rH)\\
+                &= A + eC \quad\checkmark
+\end{align*}
+}
+\vspace{-4pt}
+\begin{alertblock}{\scriptsize Propriété Zero-Knowledge}
+\tiny
+$(A, e, z_1, z_2)$ ne révèle \textbf{ni} $s$, \textbf{ni} $r$,
+\textbf{ni} $k_1$, \textbf{ni} $k_2$.\\
+Bob est convaincu sans jamais voir les secrets.
+\end{alertblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+%% ════════════════════════════════════════════════════════════
+\section{Architecture Trois Acteurs}
+%% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Innovation centrale --- Architecture Alice / Bob / Eve}
+\small\rmfamily
+
+\begin{center}
+\includegraphics[width=0.70\textwidth]{art.png}
+\end{center}
+
+\end{frame}
+
+\begin{frame}{Structure modulaire de l'application}
+
+\begin{columns}[T]
+
+%====================================================
+% COLONNE GAUCHE
+%====================================================
+\begin{column}{0.60\textwidth}
+
+\textcolor{violetUY}{\bfseries\small Couches logicielles :}
+
+\vspace{-5pt}
+
+\begin{center}
+\begin{tikzpicture}[font=\tiny\rmfamily,node distance=2pt]
+
+  \node[
+    fill=violetUY,
+    text=white,
+    rounded corners=3pt,
+    inner sep=4pt,
+    text width=5.5cm,
+    align=center
+  ] (ui)
+  {\bfseries Interface React (7 vues + 3 acteurs + composants)};
+
+  \node[
+    fill=mauveAcc!55!white,
+    text=navyDark,
+    rounded corners=3pt,
+    inner sep=4pt,
+    text width=5.5cm,
+    align=center,
+    below=2pt of ui
+  ] (store)
+  {\bfseries Store persistant : \codeF{registre.js} · \codeF{wallet.js} · \codeF{reseau.js}\\
+   \tiny localStorage --- BigInt sérialisé --- survit aux rechargements};
+
+  \node[
+    fill=cyanAcc!45!white,
+    text=navyDark,
+    rounded corners=3pt,
+    inner sep=4pt,
+    text width=5.5cm,
+    align=center,
+    below=2pt of store
+  ] (core)
+  {\bfseries Core cryptographique : \codeF{ecc.js} · \codeF{pedersen.js} · \codeF{schnorr.js}\\
+   \tiny 0 bibliothèque externe --- JavaScript BigInt natif};
+
+  \node[
+    fill=violetPale,
+    text=navyDark,
+    rounded corners=3pt,
+    inner sep=4pt,
+    text width=5.5cm,
+    align=center,
+    below=2pt of core
+  ] (math)
+  {\bfseries Arithmétique $\mathbb{F}_p$ : \codeF{mod} · \codeF{modpow}\\
+   \codeF{modinv} · CSPRNG WebCrypto};
+
+  \draw[->,>=Stealth,violetUY,thick]
+    (ui.south)--(store.north);
+
+  \draw[->,>=Stealth,mauveAcc,thick]
+    (store.south)--(core.north);
+
+  \draw[->,>=Stealth,cyanAcc,thick]
+    (core.south)--(math.north);
+
+\end{tikzpicture}
+\end{center}
+
+\vspace{-10pt}
+
+\begin{block}{\small Pile technologique}
+\tiny
+React 18 + Vite, JavaScript BigInt natif, WebCrypto API (SHA-256, CSPRNG), D3.js,\\
+0 bibliothèque crypto externe
+\end{block}
+
+\end{column}
+
+%====================================================
+% COLONNE DROITE
+%====================================================
+\begin{column}{0.38\textwidth}
+
+\footnotesize
+\textcolor{violetUY}{\bfseries Modules et rôles :}
+
+\vspace{-4pt}
+
+\begin{itemize}
+\setlength{\itemsep}{-4pt}
+\setlength{\parskip}{0pt}
+\setlength{\topsep}{0pt}
+\setlength{\partopsep}{0pt}
+
+\item \codeF{actors/Alice.jsx} --- Mint, Spend, Wallet
+
+\item \codeF{actors/Bob.jsx} --- Mempool, vérification
+
+\item \codeF{actors/Eve.jsx} --- Attaque
+\vspace{6pt}
+\item \codeF{views/Limites.jsx} --- 7 démos
+
+\end{itemize}
+
+\end{column}
+
+\end{columns}
+
+\end{frame}
+%% ════════════════════════════════════════════════════════════
+\section{Flux Opérationnel}
+%% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Flux MINT --- Alice crée une pièce}
+\footnotesize\rmfamily
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{block}{\small Étapes côté Alice}
+\scriptsize
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}
+  \item $s, r \xleftarrow{R} \mathbb{Z}_n$ via \codeF{crypto.getRandomValues()}
+  \item $sG$ calculé (double-and-add, $O(256)$ add.)
+  \item $rH$ calculé de même
+  \item $C = sG + rH$ --- engagement Pedersen
+  \item $sn = \mathrm{SHA256}(\text{"zerocoin\_serial:"}\ \|\ s_{\text{hex}})$
+  \item[\textcolor{rougeKO}{\bfseries 5a}] \textcolor{rougeKO}{\bfseries$(s, r, sn)$ sauvegardés dans
+    \codeF{wallet.js} --- jamais transmis}
+  \item[\textcolor{vertOK}{\bfseries 5b}] \textcolor{vertOK}{\bfseries$(C, \mathrm{montant}, \mathrm{timestamp})$
+    publiés dans le registre}
+\end{enumerate}
+\end{block}
+\end{column}
+\begin{column}{0.50\textwidth}
+\begin{lstlisting}[caption={Extrait core/pedersen.js}]
+export function commit(s, r) {
+  const sG = G.mul(s);  // s*G sur secp256k1
+  const rH = H.mul(r);  // r*H (H NUMS)
+  const C  = sG.add(rH);// C = sG + rH
+  return { C, sG, rH };
+}
+
+\end{lstlisting}
+\vspace{4pt}
+\begin{tikzpicture}[font=\tiny\rmfamily]
+\node[draw=rougeKO,fill=red!5,rounded corners=3pt,inner sep=5pt,
+  text width=4.8cm,align=center]
+  {\textcolor{rougeKO}{\bfseries WALLET ALICE (local)} : $s$, $r$, $sn$\\
+   \textcolor{vertOK}{\bfseries REGISTRE PUBLIC} : $C$, montant, timestamp};
+\end{tikzpicture}
+\vspace{4pt}
+\begin{alertblock}{\small Propriété démontrée}
+\tiny
+Bob et Eve voient $C$ mais ne peuvent pas en déduire $s$ ---
+ECDLP infaisable ($\approx 2^{128}$ opérations).
+\end{alertblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Flux SPEND --- Alice prouve, Bob vérifie (1/2)}
+\footnotesize\rmfamily
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textcolor{aliceGreen}{\bfseries Alice génère la preuve :}
+\vspace{2pt}
+\begin{enumerate}
+  \scriptsize\setlength{\itemsep}{2pt}
+  \item Sélectionne pièce dans \texttt{wallet.js}
+  \item Reconstruit $C = sG + rH$ depuis vrais secrets
+  \item Vérifie : $C_{\text{reconstruit}} = C_{\text{registre}}$
+  \item $k_1, k_2 \xleftarrow{R} \mathbb{Z}_n$ (nonces frais)
+  \item $A = k_1G + k_2H$
+  \item $e = \mathrm{SHA256}(C \| A \| \mathrm{ctx})$
+  \item $z_1 = k_1 + e\cdot s$, $\quad z_2 = k_2 + e\cdot r$
+  \item Envoie $(C, A, e, z_1, z_2, sn)$ --- \textbf{jamais} $s, r$
+\end{enumerate}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textcolor{bobBlue}{\bfseries Bob vérifie :}
+\vspace{2pt}
+\begin{enumerate}
+  \scriptsize\setlength{\itemsep}{2pt}
+  \item $C \in$ registre public ?
+  \item $sn \notin \mathcal{N}$ (nullifier set) ?
+  \item $z_1 G + z_2 H \stackrel{?}{=} A + e\cdot C$
+  \item[\textcolor{vertOK}{\checkmark}] Si valide : $sn \to \mathcal{N}$, transaction confirmée
+  \item[\textcolor{rougeKO}{\times}] Sinon : rejet motivé affiché
+\end{enumerate}
+\end{column}
+\end{columns}
+
+\vspace{8pt}
+\centering
+\fcolorbox{violetUY}{violetPale!15}{\begin{minipage}{0.85\linewidth}
+\centering
+\small
+\textbf{Ce que Bob apprend :} $C$, $A$, $e$, $z_1$, $z_2$, $sn$\\
+\textbf{Ce que Bob ne voit jamais :} $s$, $r$
+\end{minipage}}
+\end{frame}
+
+\begin{frame}{Flux SPEND --- Canal réseau et persistance (2/2)}
+\footnotesize\rmfamily
+
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{block}{\small Canal réseau simulé (\texttt{reseau.js})}
+\scriptsize
+\begin{itemize}
+  \setlength{\itemsep}{4pt}
+  \item Simulation d'une latence de 1.5 secondes
+  \item Messages transitent via localStorage partagé
+  \item Le paquet ne contient que des données publiques
+\end{itemize}
+\vspace{-2pt}
+\centering
+\begin{tikzpicture}[font=\tiny\rmfamily]
+  \draw[violetUY,->,>=Stealth,line width=1pt]
+    (0,0) node[below,aliceGreen,font=\tiny]{\textbf{Alice}}
+    -- (2.2,0) node[below,font=\tiny]{$(A,e,z_1,z_2)$}
+    -- (4.4,0) node[below,bobBlue,font=\tiny]{\textbf{Bob}};
+  \fill[rougeKO] (3.3,-0.03) circle (2pt);
+  \node[below=4pt,rougeKO,font=\tiny] at (3.3,0) {Rejet possible};
+\end{tikzpicture}
+\end{block}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{exampleblock}{\small Wallet persistant (\texttt{wallet.js})}
+\scriptsize
+\begin{itemize}
+  \setlength{\itemsep}{4pt}
+  \item Stocke $(s, r, sn)$ dans localStorage
+  \item Les secrets survivent aux rechargements
+  \item Alice peut dépenser ses pièces après fermeture du navigateur
+\end{itemize}
+\end{exampleblock}
+\end{column}
+\end{columns}
+
+\vspace{-2pt}
+\begin{block}{\small Récapitulatif des flux}
+\scriptsize
+\begin{tabular}{ll}
+\textcolor{aliceGreen}{\bfseries Alice} & \textcolor{bobBlue}{\bfseries Bob} \\
+$\bullet$ Connaît $s$, $r$ & $\bullet$ Voit $C$, $A$, $e$, $z_1$, $z_2$, $sn$ \\
+$\bullet$ Génère $A = k_1G + k_2H$ & $\bullet$ Vérifie $z_1G+z_2H \stackrel{?}{=} A+eC$ \\
+$\bullet$ Calcule $z_1 = k_1 + e\cdot s$ & $\bullet$ Consulte nullifier set $\mathcal{N}$ \\
+$\bullet$ $z_2 = k_2 + e\cdot r$ & $\bullet$ Ajoute $sn$ si valide \\
+\end{tabular}
+\end{block}
+
+\vspace{2pt}
+\centering
+\tiny
+\textcolor{violetUY}{\bfseries Sécurité :} $s$ et $r$ ne quittent \textbf{jamais} le poste d'Alice --- même Bob ne les voit pas.
+\end{frame}
+
+\begin{frame}{Double Dépense --- Détection concrète}
+\footnotesize\rmfamily
+\vspace{-8pt}
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\begin{block}{\small Scénario démontré}
+\scriptsize
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}
+  \item Alice sélectionne une pièce disponible
+  \item \textbf{Première dépense} : preuve ZKP valide, Bob accepte,\\
+    $sn$ ajouté à $\mathcal{N}$, pièce marquée dépensée
+  \item \textbf{Deuxième dépense} : Alice génère une \textit{nouvelle} preuve\\
+    (mathématiquement valide !)
+  \item Bob consulte $\mathcal{N}$ \textbf{avant} la vérification ZKP :\\
+    $sn \in \mathcal{N}$ $\Rightarrow$ \textcolor{rougeKO}{\bfseries rejet immédiat}
+\end{enumerate}
+\end{block}
+\vspace{-8pt}
+\begin{alertblock}{\small Point clé}
+\scriptsize
+La deuxième preuve ZKP est \textbf{mathématiquement correcte}.
+Rejet uniquement par le nullifier set, pas par l'équation Schnorr.
+\end{alertblock}
+\end{column}
+\begin{column}{0.46\textwidth}
+\begin{tikzpicture}[font=\tiny\rmfamily,node distance=3pt]
+  \node[draw=violetUY,fill=violetPale!25,rounded corners=3pt,
+    inner sep=4pt,text width=4cm,align=center] (step1) {
+    \textbf{1. Vérif. registre}\\
+    $C \in$ registre ?
+  };
+  \node[draw=rougeKO,fill=red!8,rounded corners=3pt,
+    inner sep=4pt,text width=4cm,align=center,below=3pt of step1] (step2) {
+    \textbf{2. Nullifier set}\\
+    $sn \in \mathcal{N}$ ?\\
+    \textcolor{rougeKO}{\bfseries OUI $\Rightarrow$ REJET}
+  };
+  \node[draw=vertOK,fill=green!5,rounded corners=3pt,
+    inner sep=4pt,text width=4cm,align=center,below=3pt of step2] (step3) {
+    \textbf{3. Équation Schnorr}\\
+    $z_1G+z_2H \stackrel{?}{=} A+eC$
+  };
+  \draw[->,>=Stealth,violetUY,thick] (step1)--(step2);
+  \draw[->,>=Stealth,violetUY,thick] (step2)--(step3);
+\end{tikzpicture}
+\end{column}
+\end{columns}
+
+\vspace{2pt}
+\centering
+\fcolorbox{vertOK}{green!10}{\begin{minipage}{0.9\linewidth}
+\centering
+\textcolor{vertOK}{\bfseries Résultat validé : 100\% des tentatives de double dépense bloquées}
+\end{minipage}}
+
+\vspace{2pt}
+\centering
+\tiny
+\textcolor{violetUY}{\bfseries Pourquoi ?} Le nullifier set $\mathcal{N}$ rend chaque serial $sn$ unique et non réutilisable.
+\end{frame}
+
+%% ════════════════════════════════════════════════════════════
+\section{Démonstration}
+%% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Démonstration --- Vues de l'application}
+\footnotesize\rmfamily
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+\vspace{-10pt}
+\textcolor{violetUY}{\bfseries Navigation (5 vues + 3 acteurs) :}
+\vspace{-10pt}
+\begin{itemize}
+  \setlength{\itemsep}{2pt}
+  \item[\textbf{��}] \textbf{Accueil} --- Protocole, formules, guide démarrage
+  \item[\textbf{��}] \textbf{Courbe ECC} --- $E(\mathbb{F}_{97})$, mult. scalaire,
+    addition interactive
+  \item[\textbf{⚡}] \textbf{Protocole} --- Alice / Bob / Eve côte à côte,
+    canal réseau animé
+  \item[\textbf{��}] \textbf{Registre} --- Engagements, nullifiers, journal
+  \item[\textbf{��️}] \textbf{Eve / Limites} --- 7 démonstrations interactives
+  \item[\textbf{��}] \textbf{Double Dépense} --- Scénario complet en 4 étapes
+  \item[\textbf{��}] \textbf{Mint} --- Génération pas à pas avec wallet
+  \item[\textbf{��}] \textbf{Spend} --- Preuve animée + ProofViewer
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\vspace{-15pt}
+\begin{block}{\small Scénarios de démonstration}
+\scriptsize
+\begin{enumerate}
+  \setlength{\itemsep}{3pt}
+  \item \textbf{Flux normal} : Mint $\to$ canal réseau $\to$
+    Bob accepte $\to$ serial nullifié
+  \item \textbf{Double dépense} : preuve ZKP valide mais rejet
+    nullifier
+  \item \textbf{Preuve invalide} : faux $s,r$, LHS $\neq$ RHS
+    affiché
+  \item \textbf{Eve dé-anonymise} : mint immédiat + registre
+    vide = 100\,\% attribution
+  \item \textbf{Anonymat fort} : registre de 20 pièces,
+    délai 60\,s = jauge verte
+\end{enumerate}
+\end{block}
+\vspace{-9pt}
+\begin{exampleblock}{\small Lancement}
+\scriptsize
+\codeF{npm install \&\& npm run dev}\\
+$\Rightarrow$ \codeF{http://localhost:5173}\\[2pt]
+\textit{Requiert Chrome/Firefox récent + localhost\\
+}
+\end{exampleblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Canal Réseau et ProofViewer --- Ce qui transite}
+\footnotesize\rmfamily
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textcolor{violetUY}{\bfseries CanalReseau.jsx :}
+\begin{center}
+\begin{tikzpicture}[font=\tiny\rmfamily, scale=0.9]
+
+  \node[draw=aliceGreen,fill=aliceGreen!10,rounded corners=3pt,
+    inner sep=3pt,text width=1.5cm] (A) at (0,0) {
+    \textcolor{aliceGreen}{\bf Alice}\\
+    $s,r$
+  };
+
+  \node[draw=bobBlue,fill=bobBlue!10,rounded corners=3pt,
+    inner sep=3pt,text width=1.5cm] (B) at (3.2,0) {
+    \textcolor{bobBlue}{\bf Bob}\\
+    preuve
+  };
+
+  \node[draw=violetUY,fill=violetPale!25,rounded corners=2pt,
+    inner sep=2pt,text width=2.8cm,align=center] (pkt) at (1.6,0.9) {
+    \textbf{Public}\\
+    $C,A,e,z_1,z_2,sn$
+  };
+
+  \node[draw=rougeKO,fill=red!8,rounded corners=2pt,
+    inner sep=2pt,text width=2.8cm,align=center] (hid) at (1.6,-0.9) {
+    \textcolor{rougeKO}{\textbf{Caché}}\\
+    $s,r,k_1,k_2$
+  };
+
+  \draw[->,>=Stealth,aliceGreen] (A) -- (B);
+  \draw[dashed,rougeKO] (A.south) -- (hid.west);
+  \draw[dashed,violetUY] (pkt.south) -- (1.6,0.4);
+
+\end{tikzpicture}
+\end{center}
+\centering
+\tiny\textcolor{rougeKO}{$s,r$ jamais dans le paquet}
+\end{column}
+\begin{column}{0.50\textwidth}
+\textcolor{violetUY}{\bfseries ProofViewer \& Wallet}
+\begin{itemize}
+  \item \textcolor{vertOK}{PUBLIC} : $C, A, e, z_1, z_2, sn$
+  \item \textcolor{rougeKO}{PRIVÉ} : $s, r, k_1, k_2$ = \texttt{████}
+  \item Équation Schnorr détaillée
+  \item WalletAlice : secrets persistants
+  \item localStorage garantit persistance
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+%% ════════════════════════════════════════════════════════════
+\section{Résultats et Performances}
+%% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Résultats --- Performances et Validation}
+\small\rmfamily
+\begin{columns}[T]
+\begin{column}{0.55\textwidth}
+\textcolor{violetUY}{\bfseries Performances (Chrome, Core i5, 8\,Go) :}
+\vspace{4pt}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Opération} & \textbf{Moy (ms)} & \textbf{Max}\\
+\midrule
+Mult. scalaire $k\cdot G$ & 140 & 200\\
+Pedersen $C=sG+rH$ & 280 & 400\\
+SHA-256 (WebCrypto) & 0{,}3 & 0{,}6\\
+Génération preuve Mint & 700 & 1100\\
+Vérification Schnorr & 310 & 460\\
+\bottomrule
+\end{tabular}
+\vspace{-2pt}
+\begin{itemize}\footnotesize\setlength{\itemsep}{2pt}
+  \item Équation Schnorr : \textcolor{vertOK}{\bfseries 50/50 succès}
+    sans aucun échec
+  \item Nullifier set : \textcolor{vertOK}{\bfseries 100\,\% des attaques bloquées}
+  \item \codeF{noble-secp256k1} (Wasm) diviserait par $\approx 50$
+\end{itemize}
+\end{column}
+\begin{column}{0.43\textwidth}
+\vspace{-10pt}
+\begin{exampleblock}{\small Validation cryptographique}
+\footnotesize
+La correction de l'équation :\\[4pt]
+$z_1 G + z_2 H$\\
+$= (k_1+es)G + (k_2+er)H$\\
+$= k_1G+k_2H + e(sG+rH)$\\
+$= A + eC \;\checkmark$\\[4pt]
+vérifiée sur 50 cycles indépendants.
+\end{exampleblock}
+\vspace{4pt}
+\begin{block}{\small Zero-Knowledge vérifié}
+\footnotesize
+Bob reçoit uniquement $(A, e, z_1, z_2, C)$.\\
+Il n'a jamais accès à $s$, $r$, $k_1$, $k_2$.\\
+Propriété ZK confirmée par construction.
+\end{block}
+\vspace{4pt}
+\begin{alertblock}{\small Flux Mint$\to$Spend corrigé}
+\tiny
+Contrairement à une démo statique, la preuve est générée
+avec les \textbf{vrais} $(s,r)$ du wallet ---
+jamais de scalaires aléatoires fictifs.
+\end{alertblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+%% ════════════════════════════════════════════════════════════
+\section{Limites de l'Anonymat}
+%% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Eve en action --- Jauge d'anonymat interactive}
+\footnotesize\rmfamily
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\vspace{-5pt}
+\textcolor{eveRed}{\bfseries Ce qu'Eve observe (données publiques) :}
+\vspace{-5pt}
+\begin{itemize}
+  \scriptsize\setlength{\itemsep}{2pt}
+  \item $C$ (engagement), montant, timestamp
+  \item Statut dépensé / non-dépensé
+  \item Serial (après spend)
+  \item Paquets de preuve $(A, e, z_1, z_2)$
+\end{itemize}
+\vspace{-5pt}
+\textcolor{eveRed}{\bfseries Ce qu'Eve ne voit PAS :}
+\vspace{-5pt}
+\begin{itemize}
+  \scriptsize\setlength{\itemsep}{2pt}
+  \item \texttt{████} $s$ (secret Alice)
+  \item \texttt{████} $r$ (aveugle)
+  \item \texttt{████} $k_1$, $k_2$ (nonces ZKP)
+\end{itemize}
+\vspace{-5pt}
+\textcolor{violetUY}{\bfseries Formule de la jauge d'anonymat :}
+\vspace{-8pt}
+\[
+  P_E \;\approx\;
+  \frac{1}{|\mathcal{A}|} \;\times\; f_{\text{délai}} \;\times\; f_{\text{montant}}
+\]
+\tiny
+$|\mathcal{A}|$ = anonymity set (pièces non dépensées)\\
+$f_{\text{délai}} \in \{3, 1.5, 1\}$ selon le délai mint$\to$spend\\
+$f_{\text{montant}} = 2$ si montant unique dans le registre
+\end{column}
+\begin{column}{0.46\textwidth}
+\begin{tikzpicture}[font=\tiny\rmfamily]
+  % Jauge visuelle
+  \node[font=\footnotesize\bfseries,text=eveRed] at (2.5,3.8) {Jauge d'anonymat d'Eve};
+
+  % Scénario 1 : mauvais
+  \node[align=left] at (0,3.1) {\textcolor{rougeKO}{\bfseries Pire cas :}};
+  \fill[rougeKO!80] (0,2.7) rectangle (4.8,3.0);
+  \node[text=white,font=\tiny\bfseries] at (2.4,2.85) {95\,\% --- Eve identifie Alice};
+  \node[align=left,font=\tiny] at (0,2.5) {1 pièce, spend < 5\,s, montant unique};
+
+  % Scénario 2 : moyen
+  \node[align=left] at (0,2.1) {\textcolor{ambre}{\bfseries Cas moyen :}};
+  \fill[ambre!80] (0,1.7) rectangle (3.0,2.0);
+  \fill[gray!20] (3.0,1.7) rectangle (4.8,2.0);
+  \node[font=\tiny] at (1.5,1.85) {\color{white}60\,\%};
+  \node[align=left,font=\tiny] at (0,1.5) {5 pièces, spend < 30\,s};
+
+  % Scénario 3 : bon
+  \node[align=left] at (0,1.1) {\textcolor{vertOK}{\bfseries Bon anonymat :}};
+  \fill[vertOK!70] (0,0.7) rectangle (1.5,1.0);
+  \fill[gray!20] (1.5,0.7) rectangle (4.8,1.0);
+  \node[font=\tiny] at (0.75,0.85) {\color{white}25\,\%};
+  \node[align=left,font=\tiny] at (0,0.5) {20 pièces, délai > 60\,s};
+
+  % Scénario 4 : excellent
+  \node[align=left] at (0,0.1) {\textcolor{cyanAcc}{\bfseries Excellent :}};
+  \fill[cyanAcc!70] (0,-0.25) rectangle (0.5,0.05);
+  \fill[gray!20] (0.5,-0.25) rectangle (4.8,0.05);
+  \node[font=\tiny,text=cyanAcc] at (2.8,-0.1) {< 5\,\%};
+  \node[align=left,font=\tiny] at (0,-0.45) {50 pièces, délai > 120\,s};
+\end{tikzpicture}
+\vspace{-9pt}
+\begin{exampleblock}{\small Démos interactives (vue Eve/Limites)}
+\tiny
+Slider anonymity set (1--50 pièces) + slider délai (1--120\,s)
+$\to$ $P_E$ calculée en temps réel.
+Transactions réelles du système analysées automatiquement.
+\end{exampleblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{7 Limites identifiées --- Démontrées interactivement}
+\footnotesize\rmfamily
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+\vspace{-10pt}
+\textcolor{rougeKO}{\bfseries Risque ÉLEVÉ :}
+\vspace{-5pt}
+\begin{itemize}
+  \setlength{\itemsep}{3pt}
+  \item[\textbf{L1}] Montant en clair dans le registre\\
+    {\color{vertOK}\tiny$\to$ Bulletproofs : prouver $0\leq s \leq 2^{64}$ sans révéler $s$}
+  \item[\textbf{L2}] IP traçable à la diffusion\\
+    {\color{vertOK}\tiny$\to$ Tor / Dandelion++ pour masquer l'IP source}
+  \item[\textbf{L7}] Perte irréversible de $s$ et $r$\\
+    {\color{vertOK}\tiny$\to$ BIP-32/39 : wallet HD avec phrase mnémotechnique}
+\end{itemize}
+
+\vspace{-5pt}
+\textcolor{ambre}{\bfseries Risque MOYEN :}
+\vspace{-5pt}
+\begin{itemize}
+  \setlength{\itemsep}{3pt}
+  \item[\textbf{L3}] Corrélation timing mint/spend\\
+    {\color{vertOK}\tiny$\to$ Grand anonymity set + délai aléatoire imposé}
+  \item[\textbf{L4}] Absence de range proof ($s \geq 0$)\\
+    {\color{vertOK}\tiny$\to$ Bulletproofs (Bünz et al. 2018)}
+  \item[\textbf{L5}] Graphe de transactions comportemental\\
+    {\color{vertOK}\tiny$\to$ zk-SNARKs (Zcash/Halo2) pour masquer le graphe}
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\vspace{-10pt}
+\textcolor{cyanAcc}{\bfseries Risque INFO :}
+\vspace{-5pt}
+\begin{itemize}
+  \setlength{\itemsep}{3pt}
+  \item[\textbf{L6}] JS BigInt $50\times$ plus lent que C/Wasm\\
+    {\color{vertOK}\tiny$\to$ WebAssembly + \texttt{noble-secp256k1}}
+\end{itemize}
+
+\vspace{-5pt}
+\begin{block}{Comparaison systèmes de paiement anonyme}
+\vspace{-2pt}
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Propriété} & \textbf{Notre démo} & \textbf{Zcash} & \textbf{Monero}\\
+\midrule
+Montant caché   & \textcolor{rougeKO}{Non} & \textcolor{vertOK}{Oui} & \textcolor{vertOK}{Oui}\\
+Range proofs    & \textcolor{rougeKO}{Non} & \textcolor{vertOK}{Oui} & \textcolor{vertOK}{Oui (BP)}\\
+IP anonyme      & \textcolor{rougeKO}{Non} & \textcolor{gray}{Partiel} & \textcolor{gray}{Partiel}\\
+Nullifier       & \textcolor{vertOK}{Oui} & \textcolor{vertOK}{Oui} & \textcolor{vertOK}{Oui}\\
+Trusted setup   & \textcolor{vertOK}{Non} & \textcolor{rougeKO}{Groth16} & \textcolor{vertOK}{Non}\\
+Courbe          & secp256k1 & BLS12-381 & Curve25519\\
+\bottomrule
+\end{tabular}
+\end{block}
+
+\vspace{-5pt}
+\scriptsize\textcolor{violetUY}{\bfseries Chaque limite est démontrée}
+interactivement dans la vue \textit{Eve/Limites} avec sliders, formules
+et données réelles du système.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Problème initial — Le montant est visible dans le registre}
+\footnotesize\rmfamily
+
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\vspace{-4pt}
+\textcolor{rougeKO}{\bfseries ZeroCoin simplifié (sans range proof) :}
+
+\vspace{-4pt}
+\begin{block}{Registre public}
+\tiny
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{C (engagement)} & \textbf{Montant} & \textbf{Timestamp} \\
+\hline
+\code{0x7BE6…} & \textcolor{rougeKO}{5000 FCFA} & 14:23:01 \\
+\code{0x3ADA…} & \textcolor{rougeKO}{500 FCFA} & 14:23:45 \\
+\code{0x9CF1…} & \textcolor{rougeKO}{5000 FCFA} & 14:22:30 \\
+\hline
+\end{tabular}
+\end{block}
+
+\vspace{-4pt}
+\textcolor{eveRed}{\bfseries Conséquence :}
+\begin{itemize}
+  \item Eve voit le montant en clair
+  \item Si un seul engagement de 5000 FCFA existe → Eve identifie Alice avec certitude
+  \item L'anonymat est \textbf{totalement détruit} par la valeur unique
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\begin{tikzpicture}[font=\tiny\rmfamily]
+  \node[draw=rougeKO,fill=red!5,rounded corners=4pt,
+    inner sep=6pt,text width=3.5cm,align=center] (eve) {
+    \textcolor{eveRed}{\bfseries Eve voit :}\\
+    \code{5000 FCFA}\\
+    \code{C = 0x7BE6…}
+  };
+  \node[draw=aliceGreen,fill=green!5,rounded corners=4pt,
+    inner sep=6pt,text width=3.5cm,align=center,
+    below=8pt of eve] (alice) {
+    \textcolor{aliceGreen}{\bfseries Alice dépense :}\\
+    \code{5000 FCFA}\\
+    \code{C = 0x7BE6…}
+  };
+  \draw[->,>=Stealth,rougeKO,thick] (eve.south) -- (alice.north)
+    node[midway,right,font=\tiny] {corrélation};
+\end{tikzpicture}
+\vspace{6pt}
+\fcolorbox{rougeKO}{red!10}{\begin{minipage}{3.8cm}
+\centering
+\textcolor{rougeKO}{\bfseries Anonymity set effectif = 1}\\
+Pas d'anonymat !
+\end{minipage}}
+\end{column}
+\end{columns}
+
+\vspace{-4pt}
+\begin{block}{Question}
+\centering
+Comment cacher le montant tout en prouvant qu'il est dans une plage valide (ex: 0 à 65535 FCFA) ?
+\end{block}
+\end{frame}
+
+\begin{frame}{Notre solution — Range Proof par décomposition binaire}
+\footnotesize\rmfamily
+
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+\textcolor{vertOK}{\bfseries Principe :}
+
+\vspace{-2pt}
+On décompose le montant $s$ en 16 bits :
+\[
+s = b_0\cdot 2^0 + b_1\cdot 2^1 + \dots + b_{15}\cdot 2^{15}
+\]
+
+\vspace{-2pt}
+Pour chaque bit $b_i \in \{0,1\}$, on calcule :
+\[
+C_i = b_i\cdot G + r_i\cdot H
+\]
+
+\vspace{-2pt}
+On publie dans le registre :
+\begin{itemize}
+  \setlength{\itemsep}{1pt}
+  \item $C = s\cdot G + r\cdot H$ (engagement global)
+  \item Les 16 engagements $C_i$ (un par bit)
+  \item 16 OR-proofs prouvant $b_i \in \{0,1\}$
+  \item Un challenge global de cohérence
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\begin{block}{Exemple — $s = 1500$ FCFA}
+\centering
+\tiny
+\begin{tabular}{c|c|c}
+$i$ & $2^i$ & $b_i$ (caché) \\
+\hline
+0 & 1 & 0 \\
+1 & 2 & 0 \\
+2 & 4 & 1 \\
+3 & 8 & 1 \\
+4 & 16 & 1 \\
+5 & 32 & 0 \\
+6 & 64 & 1 \\
+7 & 128 & 1 \\
+8 & 256 & 1 \\
+9 & 512 & 0 \\
+10 & 1024 & 1 \\
+11-15 & … & 0 \\
+\end{tabular}
+\vspace{4pt}
+\centering
+$1500 = 1024 + 256 + 128 + 64 + 16 + 8 + 4$
+\end{block}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+\begin{frame}{Vérification par Bob — Ce qu'il contrôle}
+\footnotesize\rmfamily
+
+\vspace{-1.5cm}
+\hspace{1.5cm}
+\begin{table}
+\centering
+\tiny
+\begin{tabular}{|l|l|}
+\hline
+\multicolumn{2}{|c|}{\textbf{Ce que Bob vérifie (sans connaître $s$)}} \\
+\hline
+\textbf{1. Cohérence homomorphique} & $\displaystyle\sum_{i=0}^{15} 2^i \cdot C_i \stackrel{?}{=} C$ \\
+\hline
+\textbf{2. Validité des OR-proofs} & Chaque $C_i$ correspond à $b_i \in \{0,1\}$ \\
+\hline
+\textbf{3. Challenge global} & Vérifie le hash de $(C, C_0, \dots, C_{15})$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\vspace{0.5cm}
+\centering
+\fcolorbox{vertOK}{green!10}{\begin{minipage}{0.85\linewidth}
+\centering
+\textcolor{vertOK}{\bfseries Résultat :} Bob est convaincu que $s \in [0, 65535]$ \\
+\textbf{sans jamais connaître $s$ !}
+\end{minipage}}
+\end{frame}
+
+
+%% ════════════════════════════════════════════════════════════
+\section{Difficultés et Solutions}
+%% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Difficultés rencontrées et solutions apportées}
+\footnotesize\rmfamily
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+\vspace{-10pt}
+\begin{alertblock}{\small D1 --- Flux Mint$\to$Spend déconnecté}
+\scriptsize
+\textbf{Problème :} la première version générait de nouveaux
+$s, r$ aléatoires lors du Spend, rendant la preuve valide
+mais sans lien avec le vrai $C$ du registre.\\[3pt]
+\textbf{Solution :} module \codeF{wallet.js} persistant ---
+les vrais secrets sont récupérés automatiquement lors du spend.
+Vérification de cohérence $C_{\text{reconstruit}} = C_{\text{registre}}$
+ajoutée.
+\end{alertblock}
+
+\vspace{-8pt}
+\begin{alertblock}{\small D2 --- Sérialisation BigInt/JSON}
+\scriptsize
+\textbf{Problème :} \texttt{JSON.stringify} lève une erreur
+sur les \texttt{BigInt}.\\[3pt]
+\textbf{Solution :} replacer/reviver personnalisé encodant
+chaque BigInt comme \texttt{\{"\_\_bigint": "..."\}}.
+Appliqué à tous les modules de persistance.
+\end{alertblock}
+\end{column}
+\begin{column}{0.48\textwidth}
+\vspace{-18pt}
+\begin{alertblock}{\small D3 --- Headers COOP/COEP}
+\scriptsize
+\textbf{Problème :} \texttt{crypto.subtle} (WebCrypto API)
+exige un contexte \textit{cross-origin isolated}.\\[3pt]
+\textbf{Solution :} ajout dans \codeF{vite.config.js} :
+\texttt{COOP: same-origin} + \texttt{COEP: require-corp}.
+Vérification de compatibilité dans \codeF{main.jsx}.
+\end{alertblock}
+\vspace{-8pt}
+\begin{alertblock}{\small D4 --- Architecture 3 acteurs sans réseau réel}
+\scriptsize
+\textbf{Problème :} simuler Alice, Bob et Eve dans une seule
+interface sans backend.\\[3pt]
+\textbf{Solution :} \codeF{reseau.js} utilise localStorage comme
+bus partagé. Latence simulée (1,5\,s). Le mempool de Bob se rafraîchit
+toutes les 1,5\,s via \texttt{setInterval}.
+\end{alertblock}
+
+\vspace{-8pt}
+\begin{block}{\small D5 --- Visualisation courbe réelle}
+\scriptsize
+$y^2 = x^3 + 7$ calculée sur $\mathbb{F}_{97}$ en JavaScript pur
+(pas de coordonnées fictives).
+Multiplication scalaire interactive.
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+%% ════════════════════════════════════════════════════════════
+\section{Conclusion}
+%% ════════════════════════════════════════════════════════════
+
+\begin{frame}{Conclusion}
+\footnotesize\rmfamily
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\vspace{-4pt}
+\textcolor{violetUY}{\bfseries\small Bilan des contributions :}
+\vspace{2pt}
+\begin{itemize}
+  \setlength{\itemsep}{1pt}
+  \item[\ok] Pedersen sur secp256k1 en JS pur, 50 cycles validés
+  \item[\ok] $\Sigma$-Protocole Schnorr + Fiat-Shamir complet
+  \item[\ok] Registre persistant + nullifier set ---
+    100\,\% attaques bloquées
+  \item[\ok] Architecture \textbf{Alice / Bob / Eve} avec canal
+    réseau et wallet sécurisé
+  \item[\ok] Persistance réelle (localStorage) ---
+    fini les données éphémères
+  \item[\ok] 7 limites avec démonstrations interactives et
+    jauge d'anonymat quantitative
+  \item[\ok] Visualisation ECC réelle sur $\mathbb{F}_{97}$
+\end{itemize}
+
+\end{column}
+\begin{column}{0.46\textwidth}
+\vspace{-10pt}
+\begin{block}{\small Fondements validés}
+\vspace{-4pt}
+\footnotesize
+\[
+  C = s\cdot G + r\cdot H
+\]
+\[
+  z_1 G + z_2 H = A + e\cdot C \;\checkmark
+\]
+\[
+  e = \mathrm{SHA256}(C\|A\|\mathrm{ctx})\bmod n
+\]
+\[
+  sn = \mathrm{SHA256}(s) \;\in\; \mathcal{N}
+\]
+\end{block}
+\vspace{0pt}
+\begin{tikzpicture}[font=\footnotesize\rmfamily]
+  \node[fill=violetPale,draw=violetUY,rounded corners=6pt,
+    inner sep=8pt,text width=5cm,align=center] {
+    {\bfseries\small\color{violetUY} Application disponible}\\[3pt]
+    \codeF{npm install \&\& npm run dev}\\
+    \codeF{http://localhost:5173}\\[3pt]
+    \scriptsize
+    3 acteurs · 7 vues · persistance réelle\\
+    \textit{core/ · store/ · actors/ · views/}
+  };
+\end{tikzpicture}
+\end{column}
+\end{columns}
+\end{frame}
+
+%% ── Diapo finale ─────────────────────────────────────────────
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[violetUY] (current page.north west) rectangle (current page.south east);
+  \foreach \x in {0,0.4,...,18}{
+    \draw[white,opacity=0.03,very thin] (\x,-5)--(\x,8);
+  }
+  \foreach \y in {-5,-4,...,8}{
+    \draw[white,opacity=0.03,very thin] (0,\y)--(18,\y);
+  }
+  \node[text=white,font=\Huge\bfseries\rmfamily,align=center] at (current page.center)
+    {Merci de votre attention\\[4pt]{\large --- Questions ? ---}};
+  \node[text=violetPale,font=\footnotesize\rmfamily,
+    text width=14cm,align=center] at ($(current page.center)+(0,-1.6cm)$)
+    {ZeroCoin simplifié · Pedersen · Schnorr · Fiat-Shamir · secp256k1\\
+     Architecture Alice / Bob / Eve · Persistance localStorage · Canal réseau simulé};
+  \node[text=violetPale!70,font=\scriptsize\rmfamily,
+    text width=12cm,align=center] at ($(current page.center)+(0,-2.4cm)$)
+    {\textbf{KEMAJOU KOUAGO Steve Anderson} (21T2640)
+     \quad|\quad
+     \textbf{MAHACHU FONGANG Aurélie Graciane} (22T2924)};
+  \node[text=violetPale!50,font=\tiny\rmfamily] at ($(current page.south)+(0,0.5cm)$)
+    {INF4268 --- Cryptographie Asymétrique --- M1 SSI --- Université de Yaoundé I --- 2025/2026};
+\end{tikzpicture}
+\end{frame}
+}
+
+%% ── Références ────────────────────────────────────────────────
+\begin{frame}[allowframebreaks]{Références}
+\small\rmfamily
+\begin{thebibliography}{7}
+
+\bibitem{schnorr1989}
+  C.-P.\ Schnorr.
+  \textit{Efficient identification and signatures for smart cards}.
+  CRYPTO 1989, LNCS 435.
+
+\bibitem{pedersen1991}
+  T.P.\ Pedersen.
+  \textit{Non-interactive and information-theoretic secure verifiable
+  secret sharing}.
+  CRYPTO 1991, LNCS 576.
+
+\bibitem{miers2013}
+  I.\ Miers, C.\ Garman, M.\ Green, A.D.\ Rubin.
+  \textit{Zerocoin: Anonymous distributed e-cash from bitcoin}.
+  IEEE S\&P 2013.
+
+\bibitem{fiatShamir1987}
+  A.\ Fiat, A.\ Shamir.
+  \textit{How to prove yourself: Practical solutions to identification
+  and signature problems}.
+  CRYPTO 1986, LNCS 263.
+
+\bibitem{bulletproofs2018}
+  B.\ Bünz, J.\ Bootle, D.\ Boneh, A.\ Poelstra, P.\ Wuille,
+  G.\ Maxwell.
+  \textit{Bulletproofs: Short proofs for confidential transactions
+  and more}.
+  IEEE S\&P 2018.
+
+\bibitem{zcash2014}
+  E.\ Ben-Sasson et al.
+  \textit{Zerocash: Decentralized anonymous payments from Bitcoin}.
+  IEEE S\&P 2014.
+
+\bibitem{secg2010}
+  \textit{SEC 2: Recommended Elliptic Curve Domain Parameters}, v2.0.
+  Standards for Efficient Cryptography Group, 2010.
+
+\end{thebibliography}
+\end{frame}
+
+\end{document}
